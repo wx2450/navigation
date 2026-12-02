@@ -1,0 +1,15 @@
+{
+  "metadata": {"name": "离线功能验收", "station": "已存图像回放", "notes": "记录、暂停、继续和失败观察", "target": "HM"},
+  "maximum_seconds": 12,
+  "criteria": {"min_frames": 20, "minimum_analyzed": 20},
+  "steps": [
+    {"action": "wait", "seconds": 2},
+    {"action": "observe", "count": 3},
+    {"action": "pause"},
+    {"action": "note", "text": "暂停期间仍记录事件，并保持画面回放"},
+    {"action": "wait", "seconds": 1},
+    {"action": "resume"},
+    {"action": "wait", "seconds": 2},
+    {"action": "observe", "count": 3}
+  ]
+}

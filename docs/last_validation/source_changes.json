@@ -1,0 +1,74 @@
+[
+  {
+    "path": "configs/north_left_sign_exit.json",
+    "changed": false,
+    "before_sha256": "3e30d4f71d3055213cf5f9c434e9b53bf0e99a41b88c04c5646f22691753c513",
+    "after_sha256": "3e30d4f71d3055213cf5f9c434e9b53bf0e99a41b88c04c5646f22691753c513"
+  },
+  {
+    "path": "desktop_overlay.py",
+    "changed": true,
+    "before_sha256": "71259aa7341b64b0c9b869f68fbf57f34036bd5c38eb412071cc02a19f569cd3",
+    "after_sha256": "06bc1b7d1f0c6c72948e712cdf29574831cdcc7730a8fe356ab66a9be1f5d32b"
+  },
+  {
+    "path": "openspec/changes/r1-road-follow-and-junctions/design.md",
+    "changed": true,
+    "before_sha256": "1fadcbcf6c713d6e628ddcf49aef6d4b16401cd2ade471fee58bdb94e142a631",
+    "after_sha256": "85745d2bed0fbf5db12e8a2d8af375c1220dc1653f5fc5535ad93c7e2118a798"
+  },
+  {
+    "path": "openspec/changes/r1-road-follow-and-junctions/specs/r1-road-following/spec.md",
+    "changed": true,
+    "before_sha256": "268dfcfc22c9806bad452fb2d9779fa0278bd0ea71a1fe2931907d5c678510fc",
+    "after_sha256": "439575660f779edad892296965934ea85c279109899b755d72df8b077b6abab3"
+  },
+  {
+    "path": "openspec/changes/r1-road-follow-and-junctions/tasks.md",
+    "changed": true,
+    "before_sha256": "4153854119d15076e3c499b66e167e000272e69e275e7ee603fc539df5e545eb",
+    "after_sha256": "e2c40294c39a0c3155df3dc884904aa703b356d5cba53a2508c5961754e7b654"
+  },
+  {
+    "path": "tests/test_desktop_view.py",
+    "changed": false,
+    "before_sha256": "a5451b8a16452aa2f088bffd3832f4a22ac1f7f557ef2219c54f243a354af66f",
+    "after_sha256": "a5451b8a16452aa2f088bffd3832f4a22ac1f7f557ef2219c54f243a354af66f"
+  },
+  {
+    "path": "tests/test_turn_edge.py",
+    "changed": true,
+    "before_sha256": "d55f5c40be1214400fbac41f87375f11f793695f6094d7c3cdceb41930898637",
+    "after_sha256": "438547956cbd20f309fb7bb0c451620c99096b280452219258862462ff0e0291"
+  },
+  {
+    "path": "tests/test_turn_edge_fsm.py",
+    "changed": true,
+    "before_sha256": "fc3ee3fc7a493c321e1eb6658cee0fa7724904ea018606b66d9ae7c3b863be6c",
+    "after_sha256": "d9afd7fb346afcd0afa167370fd6572937b3bcc793cb74075a858c8a38765c49"
+  },
+  {
+    "path": "tests/test_turn_speed_feedback.py",
+    "changed": true,
+    "before_sha256": "6b6fd613047997085946bab4856c2de707246a91b49959800971d89d404069fd",
+    "after_sha256": "bc00b1332c65eac5099b78d38d954322b9b3460bddf31e8b6903e9d9142d8774"
+  },
+  {
+    "path": "tests/test_turn_stage_speed.py",
+    "changed": true,
+    "before_sha256": "e3b9f1e7a2b597eb81b8b6f5001cd6bf3f044004d5a183e0521955ad7dad7404",
+    "after_sha256": "5eb60cfd83e663de2b4543da3ea1e55e1be925331f7dbab280d36e71c2a2ebfe"
+  },
+  {
+    "path": "V10_REAL/road_follow.py",
+    "changed": true,
+    "before_sha256": "2b2d8c451b84b7edb9226750df967fdaeb385174213e5073cc073a9d743eecb0",
+    "after_sha256": "2454f25a905bc3f7ae5d3845dc327661e6b6e5a337e38b2a9ec4495f23e11b30"
+  },
+  {
+    "path": "V10_REAL/turn_edge.py",
+    "changed": true,
+    "before_sha256": "5fa48ce44cacc61d4e2df66e47b4ca0b9890ea0f27f5049f404bd37a59a4a766",
+    "after_sha256": "d1ca7ff18d009035cbd4ae7612665b98e24739e39d1ab930da334a8b96f86f74"
+  }
+]

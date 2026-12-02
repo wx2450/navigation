@@ -1,0 +1,10 @@
+{
+  "metadata": {"name": "E01 单客户端静态稳定性", "station": "当前静态工位", "notes": "真实硬件须另行接入，同服务打开 USB 状态查询；无运动", "target": "HM"},
+  "maximum_seconds": 80,
+  "requires_source": "car_wifi",
+  "criteria": {"min_frames": 500, "minimum_analyzed": 500, "minimum_frame_span_s": 65, "minimum_usb_replies": 100},
+  "steps": [
+    {"action": "wait", "seconds": 67},
+    {"action": "observe", "count": 3}
+  ]
+}

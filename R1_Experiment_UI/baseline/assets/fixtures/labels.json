@@ -1,0 +1,32 @@
+{
+  "nominal.png": {
+    "measured_lateral_m": 0.0,
+    "measured_yaw_relative_rad": 0.0,
+    "method": "synthetic_known_pose",
+    "station": "nominal"
+  },
+  "left_offset.png": {
+    "measured_lateral_m": 0.01,
+    "measured_yaw_relative_rad": 0.0,
+    "method": "synthetic_known_pose",
+    "station": "left_offset"
+  },
+  "right_offset.png": {
+    "measured_lateral_m": -0.01,
+    "measured_yaw_relative_rad": 0.0,
+    "method": "synthetic_known_pose",
+    "station": "right_offset"
+  },
+  "left_yaw.png": {
+    "measured_lateral_m": 0.0,
+    "measured_yaw_relative_rad": 0.03490658503988659,
+    "method": "synthetic_known_pose",
+    "station": "left_yaw"
+  },
+  "right_yaw.png": {
+    "measured_lateral_m": 0.0,
+    "measured_yaw_relative_rad": -0.03490658503988659,
+    "method": "synthetic_known_pose",
+    "station": "right_yaw"
+  }
+}

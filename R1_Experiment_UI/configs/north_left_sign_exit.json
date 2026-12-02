@@ -1,0 +1,21 @@
+{
+  "route": {"layout": "REAL_MAP_V1", "entry": "west", "action": "left"},
+  "turn_position_mode": "sign_exit",
+  "frame_max_ms": 300,
+  "stop_at_turn_position": false,
+  "forward_m_s": 0.02,
+  "approach_m_s": 0.012,
+  "max_yaw_rad_s": 0.1,
+  "gain_rad_s_per_px": 0.007,
+  "normal_yaw_cap_rad_s": 0.13,
+  "approach_timeout_s": 20,
+  "turn_forward_m_s": 0.04,
+  "turn_yaw_rad_s": 0.17333333333333334,
+  "turn_gain_rad_s_per_px": 0.004666666666666667,
+  "turn_edge_guidance": true,
+  "approach_max_yaw_rad_s": 0.025,
+  "sign_exit_top_fraction": 0.85,
+  "sign_exit_min_progress_px": 12.0,
+  "sign_exit_max_step_px": 35.0,
+  "sign_exit_confirm_frames": 2
+}

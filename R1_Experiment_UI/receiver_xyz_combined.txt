@@ -1,0 +1,283 @@
+"""CAR side: launch without OpenMV IDE owning the USB serial port.
+
+Keep the customized car firmware. This file does not move at startup.
+"""
+
+LEASE_MS = 500
+MAX_SPEED_CM_S = 20
+MAX_TURN_DEG_S = 90
+MAX_LINE = 96
+
+
+class LineDecoder:
+    def __init__(self):
+        self.clear()
+
+    def clear(self):
+        self.buffer = bytearray()
+        self.discard = False
+
+    def feed(self, data):
+        lines = []
+        for value in data:
+            if value == 10:
+                lines.append(None if self.discard else bytes(self.buffer))
+                self.clear()
+            elif not self.discard:
+                if len(self.buffer) >= MAX_LINE:
+                    self.buffer = bytearray()
+                    self.discard = True
+                    # Stop immediately, without waiting for a newline.
+                    lines.append(None)
+                else:
+                    self.buffer.append(value)
+        return lines
+
+
+class Receiver:
+    def __init__(self, drive, ticks_diff):
+        self.drive = drive
+        self.ticks_diff = ticks_diff
+        self.session = None
+        self.sequence = 0
+        self.active = False
+        self.updated = 0
+        self.disconnect()
+
+    def disconnect(self):
+        self.drive.stop()
+        self.active = False
+        self.session = None
+        self.sequence = 0
+
+    def tick(self, now):
+        if self.active and self.ticks_diff(now, self.updated) >= LEASE_MS:
+            self.disconnect()
+
+    def handle(self, line, now):
+        self.tick(now)
+        try:
+            if line is None:
+                raise ValueError("line too long")
+            words = line.decode("ascii").split()
+            if len(words) == 2 and words[0] == "HELLO":
+                token = words[1]
+                if len(token) != 16 or any(c not in "0123456789abcdef" for c in token):
+                    raise ValueError("bad session")
+                self.disconnect()
+                self.session = token
+                return ("READY " + token + " 1\n").encode("ascii")
+            if len(words) not in (3, 4, 5) or self.session is None:
+                raise ValueError("handshake required")
+            command, token, seq = words[:3]
+            sequence = int(seq)
+            if token != self.session or sequence <= self.sequence:
+                raise ValueError("stale command")
+            if command == "STOP" and len(words) == 3:
+                self.drive.stop()
+                self.active = False
+            elif command == "STATUS" and len(words) == 3:
+                speeds = [self.drive.get_motor_speed(i) for i in range(4)]
+                self.sequence = sequence
+                # Telemetry deliberately does not renew the motion lease.
+                return ("STATE " + token + " " + str(sequence) + " "
+                        + " ".join(str(value) for value in speeds) + "\n").encode("ascii")
+            elif command == "SPEED" and len(words) == 4:
+                speed = float(words[3])
+                # This form also rejects NaN and infinity.
+                if not -MAX_SPEED_CM_S <= speed <= MAX_SPEED_CM_S:
+                    raise ValueError("invalid speed")
+                if speed == 0:
+                    self.drive.stop()
+                    self.active = False
+                else:
+                    self.drive.move_close_loop(0, speed, 0)
+                    self.active = True
+                    self.updated = now
+            elif command == "DRIVE" and len(words) == 5:
+                speed, turn = float(words[3]), float(words[4])
+                if (not -MAX_SPEED_CM_S <= speed <= MAX_SPEED_CM_S
+                        or not -MAX_TURN_DEG_S <= turn <= MAX_TURN_DEG_S):
+                    raise ValueError("invalid drive vector")
+                if speed == 0 and turn == 0:
+                    self.drive.stop()
+                    self.active = False
+                else:
+                    # LR is always zero: left/right keys rotate, never strafe.
+                    self.drive.move_close_loop(0, speed, turn)
+                    self.active = True
+                    self.updated = now
+            else:
+                raise ValueError("unknown command")
+            self.sequence = sequence
+            return ("OK " + token + " " + str(sequence) + "\n").encode("ascii")
+        except (ValueError, UnicodeError):
+            self.disconnect()
+            return b"ERR protocol\n"
+
+
+class UsbControl:
+    def __init__(self, drive, usb, clock):
+        self.receiver = Receiver(drive, clock.ticks_diff)
+        self.decoder = LineDecoder()
+        self.usb = usb
+        self.clock = clock
+
+    def poll(self):
+        receiver = self.receiver
+        receiver.tick(self.clock.ticks_ms())
+        if not self.usb.isconnected():
+            if receiver.session is not None:
+                self.close()
+            elif self.decoder.buffer or self.decoder.discard:
+                self.decoder.clear()
+            return
+        data = self.usb.recv(64, timeout=0)
+        if data:
+            for line in self.decoder.feed(data):
+                reply = receiver.handle(line, self.clock.ticks_ms())
+                if self.usb.send(reply, timeout=5) != len(reply):
+                    self.close()
+                    break
+
+    def close(self):
+        self.receiver.disconnect()
+        self.decoder.clear()
+
+
+
+"""Board extension appended to the audited USB receiver before the Wi-Fi loop."""
+
+
+class XYZReceiver(Receiver):
+    def __init__(self, drive, ticks_diff):
+        self.xyz_ttl = 0
+        super().__init__(drive, ticks_diff)
+
+    def disconnect(self):
+        self.xyz_ttl = 0
+        super().disconnect()
+
+    def tick(self, now):
+        if self.active and self.xyz_ttl and self.ticks_diff(now, self.updated) >= self.xyz_ttl:
+            self.disconnect()
+        super().tick(now)
+
+    def handle(self, line, now):
+        self.tick(now)
+        if line is None or not (line.startswith(b'CAPS ') or line.startswith(b'DRIVE_XY ')):
+            result = super().handle(line, now)
+            if not self.active or (line and (line.startswith(b'DRIVE ') or line.startswith(b'SPEED '))):
+                self.xyz_ttl = 0
+            return result
+        try:
+            command, token, number, *args = line.decode('ascii').split()
+            sequence = int(number)
+            if token != self.session or sequence <= self.sequence:
+                raise ValueError('stale command')
+            prefix = token + ' ' + str(sequence) + '\n'
+            if command == 'CAPS' and not args:
+                self.sequence = sequence
+                return ('XYZ1 ' + prefix).encode('ascii')
+            if command != 'DRIVE_XY' or len(args) != 4:
+                raise ValueError('invalid xyz command')
+            lr, fb, turn = map(float, args[:3])
+            ttl = int(args[3])
+            if not (-20 <= lr <= 20 and -20 <= fb <= 20 and -90 <= turn <= 90 and 40 <= ttl <= 240):
+                raise ValueError('xyz vector outside receiver bounds')
+            if lr or fb or turn:
+                self.drive.move_close_loop(lr, fb, turn)
+                self.active = True
+                self.updated = now
+                self.xyz_ttl = ttl
+            else:
+                self.drive.stop()
+                self.active = False
+                self.xyz_ttl = 0
+            self.sequence = sequence
+            return ('OK ' + prefix).encode('ascii')
+        except (ValueError, UnicodeError):
+            self.disconnect()
+            return b'ERR protocol\n'
+
+
+Receiver = XYZReceiver
+
+
+"""On-car entry point. The loader prepends the existing USB control classes."""
+
+
+VIDEO_STEP_LIMIT_MS = 175
+
+
+def video_step(control, clock, operation, *args, **kwargs):
+    control.poll()
+    now = clock.ticks_ms()
+    receiver = control.receiver
+    lease = receiver.xyz_ttl or LEASE_MS
+    if receiver.active and clock.ticks_diff(now, receiver.updated) >= lease - VIDEO_STEP_LIMIT_MS:
+        return None
+    result = operation(*args, **kwargs)
+    if clock.ticks_diff(clock.ticks_ms(), now) > VIDEO_STEP_LIMIT_MS:
+        control.close()
+        raise RuntimeError("Wi-Fi video step exceeded its timing budget")
+    control.poll()
+    return result
+
+
+def configure_station(wifi, credentials):
+    ssid, password = credentials
+    previous = wifi.get_SSID(), wifi.get_password(), wifi.get_mode()
+    try:
+        wifi.set_mode(ssid, password, "STA")
+        address = wifi.get_IP_address()
+        if not wifi.get_STA_connect_state() or not address or address == "None":
+            raise RuntimeError("ESP32 did not get an IP address")
+    except Exception:
+        if previous[0] and previous[2] in ("AP", "STA"):
+            try:
+                wifi.set_mode(*previous)
+            except Exception:
+                pass
+        raise RuntimeError("WIFI_USB_JOIN_FAILED")
+
+
+def run_wifi_usb(resolution, quality, fps, station=None):
+    import car
+    import esp32
+    import json
+    import sensor
+    import time
+    from pyb import USB_VCP, delay
+
+    control = UsbControl(car.drive_close_loop(), USB_VCP(), time)
+    try:
+        print("WIFI_USB_INITIALIZING")
+        wifi = esp32.wifi_video_stream()
+        if station is not None:
+            configure_station(wifi, station)
+        address = wifi.get_IP_address()
+        if not address or address == "None":
+            raise RuntimeError("ESP32 connected without an IP address; configure its AP or STA mode")
+        sensor.reset()
+        sensor.set_pixformat(sensor.RGB565)
+        sensor.set_framesize(getattr(sensor, resolution))
+        sensor.skip_frames(time=600)
+        print("WIFI_USB_READY " + json.dumps({"mode": wifi.get_mode(), "ssid": wifi.get_SSID(),
+                    "url": address, "width": sensor.width(), "height": sensor.height()}))
+
+        period = 1000 // fps
+        next_frame = time.ticks_ms()
+        while True:
+            control.poll()
+            now = time.ticks_ms()
+            if time.ticks_diff(now, next_frame) >= 0:
+                next_frame = time.ticks_add(now, period)
+                frame = video_step(control, time, sensor.snapshot)
+                if frame is not None:
+                    video_step(control, time, wifi.display, frame, quality=quality)
+            delay(3)
+    finally:
+        control.close()
+
+run_wifi_usb('QVGA', 40, 15, None)

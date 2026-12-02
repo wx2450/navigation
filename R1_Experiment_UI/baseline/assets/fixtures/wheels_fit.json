@@ -1,0 +1,95 @@
+{
+  "source": "synthetic",
+  "ticks_per_wheel_rev": [
+    2000,
+    2000,
+    2000,
+    2000
+  ],
+  "encoder_signs": [
+    1,
+    1,
+    1,
+    1
+  ],
+  "samples": [
+    {
+      "delta_counts": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "reference_body_delta_m_rad": [
+        0.011780972450961723,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "delta_counts": [
+        -100,
+        -100,
+        -100,
+        -100
+      ],
+      "reference_body_delta_m_rad": [
+        -0.011780972450961723,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "delta_counts": [
+        -100,
+        100,
+        100,
+        -100
+      ],
+      "reference_body_delta_m_rad": [
+        0.0,
+        0.011780972450961723,
+        0.0
+      ]
+    },
+    {
+      "delta_counts": [
+        100,
+        -100,
+        -100,
+        100
+      ],
+      "reference_body_delta_m_rad": [
+        0.0,
+        -0.011780972450961723,
+        0.0
+      ]
+    },
+    {
+      "delta_counts": [
+        -100,
+        100,
+        -100,
+        100
+      ],
+      "reference_body_delta_m_rad": [
+        0.0,
+        0.0,
+        0.09817477042468103
+      ]
+    },
+    {
+      "delta_counts": [
+        100,
+        -100,
+        100,
+        -100
+      ],
+      "reference_body_delta_m_rad": [
+        0.0,
+        0.0,
+        -0.09817477042468103
+      ]
+    }
+  ]
+}

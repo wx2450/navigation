@@ -1,0 +1,26 @@
+schema: spec-driven
+
+context: |
+  本作用域以 R1_Experiment_UI 为工作目录。唯一的实车研究路线见 openspec/研究路线.md，阶段一的活动 Change 为 r1-road-follow-and-junctions。
+  扩展 main.py serve、lab_service.py 和 V10_REAL 的现有共享逻辑。沿用 CPU、OpenCV、比例控制与小型状态机。UI、CLI 和回放共用决策接口。
+  实车运行按当前授权的场景、速度、时间与现场条件组织。保留人工停止、失效停车和请求有效期。历史冻结范围见 AGENTS.md。
+  旧 R1.5 Skill 限于静态实验与历史任务。当前授权的四阶段导航试次按正式规范和活动 Change 执行。适用范围详见 AGENTS.md。
+  正文使用简体中文。保留 OpenSpec 的英文结构标题、SHALL/MUST、WHEN/THEN 和任务复选框。
+
+rules:
+  proposal:
+    - 写明阶段边界、能力和受影响的现有入口。
+  specs:
+    - 用可观察的行为写需求。实现状态、证据来源与验收结果记录在试次证据和报告中。
+  design:
+    - 将职责映射到现有文件及接口，写明运行参数、失效情形和复用策略。
+  tasks:
+    - 用可独立验证的实现或试验单元组织待办，给出完成证据。实车项凭现场行为判定。
+
+operations:
+  apply:
+    guidance:
+      - 从当前获授权的待办推进。复用已有证据和无设备回放，按现场许可执行实际试次并继续诊断和复测。
+  archive:
+    guidance:
+      - 按当前 Change 的完成范围用任务和实际证据核对。阶段一直道和现有单 T 用实车验收，十字通用逻辑用离线证据，十字实车未测试单列，另行安排。

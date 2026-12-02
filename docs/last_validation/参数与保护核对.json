@@ -1,0 +1,17 @@
+{
+  "normal_propose_unchanged": true,
+  "detector_unchanged": true,
+  "profile_unchanged": true,
+  "approach_handoff_unchanged": true,
+  "authority_service_usb_unchanged": true,
+  "ram_sha256": "10cded12ba6612a869fc90715d4be6d40ad9ad5dd287743ef6ad60dc8ad96327",
+  "frame_max_ms": 300,
+  "slice_timeout_ms": 300.0,
+  "lease_ms": 240,
+  "approach_s": 20,
+  "turn_s": 15.0,
+  "reacquire_s": 2.0,
+  "turn_max_forward_m_s": 0.04,
+  "turn_search_forward_m_s": 0.02,
+  "turn_max_yaw_rad_s": 0.17333333333333334
+}

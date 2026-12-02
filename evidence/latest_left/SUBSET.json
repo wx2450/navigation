@@ -1,0 +1,14 @@
+{
+  "source_recording": "2026-11-29T151652_1aa487c0_desktop_left",
+  "trial_id": "bcd2ea8651d94a4d90da38b2761dbcf0",
+  "original_recording_frames": 833,
+  "included_active_frames": 418,
+  "frame_range": [
+    1743,
+    2160
+  ],
+  "selection": "One continuous active trial. Original selected JSONL lines and image bytes unchanged.",
+  "logs": "frames/vision/navigation filtered to active trial; control/events/wheels and metadata/metrics original complete.",
+  "images": "All 418 active raw frames; overlays only selected 14 key frames. Other overlays and videos intentionally omitted.",
+  "metrics_scope": "metrics.json describes the ORIGINAL 833-frame recording, not this subset."
+}

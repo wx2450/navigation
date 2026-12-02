@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>R1 实车导航实验平台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top"><div><h1>实车导航实验平台</h1><span>R1.5 · V10 / V10_REAL</span></div><button class="danger" id="stop" title="Space">停止运动 <kbd>Space</kbd></button></header>
+  <main>
+    <section id="benchStopPanel" class="card" hidden><button id="benchStopTrial" disabled>启动台架单次点动</button><p id="benchStopNote" class="note" role="status">启动后按空格或点右上角「停止运动」。0.75 秒到时自动停车。</p></section>
+    <section id="roadFollowPanel" class="card" hidden><button id="roadFollowStart" disabled>启动本次配置的道路试次</button><p id="roadFollowNote" class="note" role="status">等待现场授权和新图像</p></section>
+    <section class="overview" aria-label="连接状态">
+      <div><span>图像来源</span><strong id="source">未连接</strong></div><div><span>USB 底盘</span><strong id="usb">未连接</strong></div>
+      <div><span>运动授权</span><strong id="armed">未授权</strong></div><div><span>控制权</span><strong id="owner">无</strong></div>
+    </section>
+    <div class="layout">
+      <section class="card camera">
+        <div class="heading"><h2>相机与识别</h2><span id="frameId" class="label">等待图像</span></div>
+        <div class="views">
+          <figure><figcaption>车载原图</figcaption><div class="screen"><p id="rawEmpty">连接相机或打开离线回放</p><img id="raw" alt="车载原始画面" hidden></div></figure>
+          <figure><figcaption>视觉叠加</figcaption><div class="screen"><p id="overlayEmpty">暂无有效识别帧</p><img id="overlay" alt="V10 同帧视觉叠加" hidden></div></figure>
+        </div>
+        <div class="measure"><div><span>实收 FPS</span><strong id="fps">—</strong></div><div><span>帧间隔 P95</span><strong id="interval">—</strong></div><div><span>视觉处理</span><strong id="processing">—</strong></div><div><span>主机帧龄</span><strong id="age">—</strong></div></div>
+        <div class="vision-grid">
+          <div><span>黑边 / 中心线</span><strong id="road">—</strong></div><div><span>横偏 / 航偏</span><strong id="geometry">—</strong></div>
+          <div><span>HM / GS 与箭头</span><strong id="signs">—</strong></div><div><span>路口 / 停车区</span><strong id="features">—</strong></div>
+          <div><span>导航状态</span><strong id="navigation">—</strong></div><div><span>识别失败 / 积压</span><strong id="faults">—</strong></div>
+        </div>
+      </section>
+      <aside>
+        <section class="card"><div class="heading"><h2>设备连接</h2><button id="devices" class="quiet">查找串口</button></div>
+          <label class="checkbox"><input type="checkbox" id="usbIsolated">四电机已物理断能</label>
+          <div class="field-row"><button id="connectUsbVideo">连接 USB 相机与底盘</button></div>
+          <label for="url">备用 Wi-Fi 图传地址</label><div class="field-row"><input id="url" placeholder="http://小车地址/stream" spellcheck="false"><button id="connect" class="quiet">连接 Wi-Fi</button></div>
+          <div class="field-row"><label class="checkbox"><input type="checkbox" id="safeSite">已确认本次现场安全</label><label class="checkbox"><input type="checkbox" id="xyz">已加载 XYZ1</label></div>
+          <div class="actions"><button id="connectUsb" class="quiet">连接 USB</button><button id="disconnect" class="quiet">断开</button><button id="demo" class="quiet">打开离线样例</button></div>
+          <p id="deviceNote" class="note" role="status"></p>
+        </section>
+        <section class="card"><div class="heading"><h2>实验录制</h2><span class="label" id="recordState">空闲</span></div>
+          <div class="field-row"><label class="wide">实验名称<input id="name" placeholder="输入名称"></label><label>导航目标<select id="target"><option>HM</option><option>GS</option></select></label></div>
+          <label>工位<input id="station" placeholder="例如入口直道"></label><label>目的与备注<textarea id="notes" rows="2"></textarea></label>
+          <div class="actions"><button id="record">开始</button><button id="pause" class="quiet">暂停</button><button id="resume" class="quiet">继续</button><button id="save" class="quiet">保存</button><button id="folder" class="quiet">打开目录</button></div>
+          <p id="recordNote" class="note" role="status"></p>
+        </section>
+        <section class="card"><div class="heading"><h2>运动控制</h2><select id="mode" aria-label="控制模式"><option value="manual">人工遥控</option><option value="codex">Codex 实验</option><option value="navigation">传统导航诊断</option></select></div>
+          <div class="sliders"><label>前后<input id="x" type="range" min="0" max="100" value="25"></label><label>横移<input id="y" type="range" min="0" max="100" value="25"></label><label>旋转<input id="z" type="range" min="0" max="100" value="25"></label></div>
+          <p class="keys" id="keyboardHelp"><kbd>↑</kbd> <kbd>↓</kbd> 前后 <kbd>←</kbd> <kbd>→</kbd> 旋转 <kbd>Q</kbd> <kbd>E</kbd> 横移</p><button id="claim" class="quiet" disabled>取得人工控制权</button><p id="controlNote" class="note" role="status"></p>
+        </section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

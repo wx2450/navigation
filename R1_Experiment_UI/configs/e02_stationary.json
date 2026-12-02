@@ -1,0 +1,21 @@
+{
+  "metadata": {
+    "name": "E02 实车静态录制与回放",
+    "station": "当前静态工位",
+    "notes": "记录、暂停、继续和双路视频；底盘静态",
+    "target": "HM"
+  },
+  "requires_source": "car_wifi",
+  "maximum_seconds": 25,
+  "criteria": {"min_frames": 30, "minimum_analyzed": 30, "minimum_usb_replies": 10},
+  "steps": [
+    {"action": "wait", "seconds": 4},
+    {"action": "observe", "count": 2},
+    {"action": "pause"},
+    {"action": "note", "text": "暂停区间内维持采集、显示、USB 轮速查询及事件记录"},
+    {"action": "wait", "seconds": 2},
+    {"action": "resume"},
+    {"action": "wait", "seconds": 4},
+    {"action": "observe", "count": 2}
+  ]
+}

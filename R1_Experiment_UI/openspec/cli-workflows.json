@@ -1,0 +1,5 @@
+{
+  "profile": "custom",
+  "workflows": ["propose", "explore", "apply", "update", "sync", "archive", "verify"],
+  "skillsScope": "project"
+}

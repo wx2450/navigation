@@ -1,0 +1,316 @@
+{
+  "parameters": {
+    "camera": {
+      "distortion": null,
+      "front_inset_m": 0.01,
+      "hardware_format": "RGB565",
+      "height_m": 0.059,
+      "height_px": 240,
+      "lateral_offset_m": 0.0,
+      "model": "OV7725-A",
+      "nominal_fov_rad": 2.0943951023931953,
+      "nominal_fov_type": null,
+      "output_format": "uint8_rgb",
+      "pitch_down_rad": 0.2617993877991494,
+      "projection": {
+        "fov_y_rad": 1.5707963267948966,
+        "mode": "fov"
+      },
+      "width_px": 320
+    },
+    "robot": {
+      "base_height_m": 0.0375,
+      "board_bottom_m": 0.045,
+      "board_thickness_m": 0.02,
+      "body_length_m": 0.21,
+      "body_mass_kg": 1.0,
+      "body_offset_x_m": 0.0,
+      "body_offset_y_m": 0.0,
+      "body_width_m": 0.155,
+      "encoder_signs": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "equal_wheel_radii": true,
+      "geometry_style": "wheel_and_camera_clearance_boxes",
+      "joint_signs": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "layout": "canonical_x",
+      "real_mass_kg": null,
+      "roller_angle_rad": 0.7853981633974483,
+      "symmetric_wheels": true,
+      "track_width_m": 0.12,
+      "wheel_diameter_m": 0.075,
+      "wheel_mass_kg": 0.05,
+      "wheel_width_m": 0.035,
+      "wheelbase_m": 0.12
+    },
+    "runtime": {
+      "action_test_q_rad_s": 1.0,
+      "allow_provisional": true,
+      "calibrated": false,
+      "mode": "kinematic_prototype",
+      "output_dir": "outputs",
+      "reference_manifest": "assets/reference/sources.json",
+      "seed": 0,
+      "substep_s": 0.01,
+      "substeps_per_control": 2,
+      "wheel_speed_limits_rad_s": [
+        10.0,
+        10.0,
+        10.0,
+        10.0
+      ]
+    },
+    "scene": {
+      "black_tape_width_m": 0.02,
+      "floor_length_m": 1.0,
+      "floor_width_m": 1.0,
+      "gs_center_m": [
+        0.15,
+        -0.325
+      ],
+      "gs_sign_center_m": [
+        -0.02,
+        -0.095
+      ],
+      "hm_center_m": [
+        0.15,
+        0.325
+      ],
+      "hm_sign_center_m": [
+        -0.02,
+        0.095
+      ],
+      "initial_position_m": [
+        -0.3,
+        0.0
+      ],
+      "initial_yaw_rad": 0.0,
+      "junction_center_m": [
+        0.15,
+        0.0
+      ],
+      "parking_inner_length_m": 0.25,
+      "parking_inner_width_m": 0.175,
+      "parking_label_length_m": 0.08,
+      "parking_label_longitudinal_offset_m": 0.07,
+      "parking_label_width_m": 0.06,
+      "red_line_width_m": 0.01,
+      "road_clear_width_m": 0.28,
+      "sign_length_m": 0.08,
+      "sign_width_m": 0.06,
+      "visual_layer_offset_m": 0.0005
+    }
+  },
+  "derived": {
+    "camera_x_b_m": 0.095,
+    "camera_y_b_m": 0.0,
+    "camera_z_b_m": 0.0215,
+    "control_period_s": 0.02,
+    "half_track_width_m": 0.06,
+    "half_wheelbase_m": 0.06,
+    "rotation_coefficient_m": 0.12,
+    "wheel_radius_m": 0.0375
+  },
+  "settings": {
+    "confirmations": 2,
+    "max_age_ms": 100,
+    "max_gap_ms": 20,
+    "approach_timeout_ms": 5000,
+    "observe_timeout_ms": 2000,
+    "commit_timeout_ms": 1000,
+    "turn_timeout_ms": 15000,
+    "exit_timeout_ms": 9000,
+    "safe_stop_timeout_ms": 1500
+  },
+  "sign": {
+    "version": "v5",
+    "description": "Final development configuration. Preserve v4 geometric fitting, support gates and bounded alignment. Require 0.18 text separation from the runner-up for every word after the original-050 native ambiguity (v4 score 0.824, gap 0.165). Coverage losses are diagnostic results. No external validation or online threshold is implied.",
+    "width": 72,
+    "height": 96,
+    "registration_px": 3,
+    "registration_x_px": [
+      -4,
+      -2,
+      0,
+      2,
+      4
+    ],
+    "registration_y_px": [
+      -6,
+      -4,
+      -2,
+      0,
+      2,
+      4,
+      6
+    ],
+    "min_paper_coverage": 0.95,
+    "name": {
+      "roi": [
+        0.18,
+        0.68,
+        0.82,
+        0.94
+      ],
+      "critical": [
+        0.29,
+        0.735,
+        0.71,
+        0.905
+      ],
+      "min_height_px": 3.5,
+      "min_score": 0.82,
+      "min_margin": 0.18
+    },
+    "arrow": {
+      "roi": [
+        0.11,
+        0.075,
+        0.89,
+        0.6
+      ],
+      "critical": [
+        0.135,
+        0.09,
+        0.865,
+        0.56
+      ],
+      "min_height_px": 3.2,
+      "min_score": 0.6,
+      "min_margin": 0.085
+    },
+    "detector": {
+      "white_min": 166,
+      "white_range": 23,
+      "min_area_native": 42,
+      "min_height_native": 9,
+      "min_clip_height_native": 13,
+      "min_side_fit_rows_native": 9,
+      "fit_error_native": 1.9,
+      "fit_trim_fraction": 0.12,
+      "min_width_ratio": 1.13,
+      "max_width_ratio": 4.0,
+      "side_clip_tolerance_px": 1
+    }
+  },
+  "table": [
+    {
+      "pulse_speed_m_s": 0.0,
+      "initial_wheel_speed_m_s": 0.024950099934265956,
+      "signed_final_m": -0.0001662974454662014,
+      "peak_abs_displacement_m": 0.00019865354774017963,
+      "pulse_request_ms": 760,
+      "zero_request_ms": 800,
+      "threshold_rest_ms": 916,
+      "model_sha256": "63b2f019aaf2d2a2ea8f8730868c9516e61f911f7119f1a7044df879845d7ebd",
+      "trace_sha256": "d74fd17ab0ecf675331921638da61f9c9151a0b3257907465a1b33e86c7aa528"
+    },
+    {
+      "pulse_speed_m_s": 0.004,
+      "initial_wheel_speed_m_s": 0.024950099934265956,
+      "signed_final_m": -6.740025898233082e-06,
+      "peak_abs_displacement_m": 0.0001370122935871465,
+      "pulse_request_ms": 760,
+      "zero_request_ms": 800,
+      "threshold_rest_ms": 912,
+      "model_sha256": "63b2f019aaf2d2a2ea8f8730868c9516e61f911f7119f1a7044df879845d7ebd",
+      "trace_sha256": "3158977b2d4f1d5d2cf377315e2c25b17613bde3ef0ec5fd7cd45d45b1f9fd6c"
+    },
+    {
+      "pulse_speed_m_s": 0.008,
+      "initial_wheel_speed_m_s": 0.024950099934265956,
+      "signed_final_m": 0.00015281739382105863,
+      "peak_abs_displacement_m": 0.00023489004151605597,
+      "pulse_request_ms": 760,
+      "zero_request_ms": 800,
+      "threshold_rest_ms": 896,
+      "model_sha256": "63b2f019aaf2d2a2ea8f8730868c9516e61f911f7119f1a7044df879845d7ebd",
+      "trace_sha256": "28f55858cb7bd4d0a9a8874c216906908119f06c2a54975ef06bf71696fc8e09"
+    },
+    {
+      "pulse_speed_m_s": 0.012,
+      "initial_wheel_speed_m_s": 0.024950099934265956,
+      "signed_final_m": 0.0003123748133251336,
+      "peak_abs_displacement_m": 0.000435851348767613,
+      "pulse_request_ms": 760,
+      "zero_request_ms": 800,
+      "threshold_rest_ms": 886,
+      "model_sha256": "63b2f019aaf2d2a2ea8f8730868c9516e61f911f7119f1a7044df879845d7ebd",
+      "trace_sha256": "fcbcfcc4d11941ad43700a1845a619f6547cfc7c169319fa13096db4389ed15e"
+    },
+    {
+      "pulse_speed_m_s": 0.016,
+      "initial_wheel_speed_m_s": 0.024950099934265956,
+      "signed_final_m": 0.00047193223301805753,
+      "peak_abs_displacement_m": 0.0006397687302214239,
+      "pulse_request_ms": 760,
+      "zero_request_ms": 800,
+      "threshold_rest_ms": 882,
+      "model_sha256": "63b2f019aaf2d2a2ea8f8730868c9516e61f911f7119f1a7044df879845d7ebd",
+      "trace_sha256": "94334abcd1c6a9f6631c8103267a5c66ff3bbf520956d75b9276fcdc36480033"
+    },
+    {
+      "pulse_speed_m_s": 0.02,
+      "initial_wheel_speed_m_s": 0.024950099934265956,
+      "signed_final_m": 0.0006314896525389524,
+      "peak_abs_displacement_m": 0.0008450789304904061,
+      "pulse_request_ms": 760,
+      "zero_request_ms": 800,
+      "threshold_rest_ms": 880,
+      "model_sha256": "63b2f019aaf2d2a2ea8f8730868c9516e61f911f7119f1a7044df879845d7ebd",
+      "trace_sha256": "0dbce47f1f4f61c7a3287c704bb8ed40a5a6788a1e2a7f796df3213da233d5d7"
+    },
+    {
+      "pulse_speed_m_s": 0.025,
+      "initial_wheel_speed_m_s": 0.024950099934265956,
+      "signed_final_m": 0.0008309364270454589,
+      "peak_abs_displacement_m": 0.0011017166808266476,
+      "pulse_request_ms": 760,
+      "zero_request_ms": 800,
+      "threshold_rest_ms": 876,
+      "model_sha256": "63b2f019aaf2d2a2ea8f8730868c9516e61f911f7119f1a7044df879845d7ebd",
+      "trace_sha256": "effbbc6f20152346b5834ccaf61916a217bbd765b23f1269abe0cefde9e8faba"
+    }
+  ],
+  "envelope": {
+    "coast_forward_s": 0.005107174971356186,
+    "coast_upper_s": 0.027962034150709292,
+    "settle_upper_s": 0.17,
+    "settle_speed_bands": [
+      {
+        "speed_m_s": 0.0101,
+        "settle_upper_s": 0.154
+      },
+      {
+        "speed_m_s": 0.0251,
+        "settle_upper_s": 0.164
+      },
+      {
+        "speed_m_s": 0.0351,
+        "settle_upper_s": 0.166
+      },
+      {
+        "speed_m_s": 0.0501,
+        "settle_upper_s": 0.17
+      }
+    ],
+    "observed_translation_episodes": 33,
+    "reserve_basis": "observed envelope plus 20ms travel and 40ms settle margins, bounded DEVELOPMENT",
+    "visual_error_m": [
+      0.001,
+      0.0015
+    ],
+    "visual_yaw_error_rad": 0.008,
+    "encoder_path_fraction": 0.025,
+    "encoder_yaw_error_rad": 0.003
+  },
+  "source": "冻结仿真，仅归档回放"
+}

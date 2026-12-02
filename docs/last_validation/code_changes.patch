@@ -1,0 +1,497 @@
+--- before/desktop_overlay.py
++++ after/desktop_overlay.py
+@@ -119,7 +119,8 @@
+                    else ' | 当前仅航向引导')
+         forward = guidance.get('forward_m_s')
+         speed = f' | 前进建议 {100*forward:.2f}cm/s' if type(forward) in (int,float) else ''
+-        second = (f'单边引导已采用：{side}黑边 | 航向 {guidance["heading_error_px"]:+.1f}px'
++        phase = ('转入' if guidance.get('heading_priority') else '对齐') if 'heading_priority' in guidance else ''
++        second = (f'单边引导已采用{phase}：{side}黑边 | 航向 {guidance["heading_error_px"]:+.1f}px'
+                   +lateral+speed+f' | 旋转建议 {guidance["yaw_rad_s"]:+.3f}rad/s')
+     elif decision.get('state') == 'TURN':
+         reasons = {'TURN_CONTEXT_REQUIRED':'等待正确转向方向及入口消失证据',
+--- before/openspec/changes/r1-road-follow-and-junctions/design.md
++++ after/openspec/changes/r1-road-follow-and-junctions/design.md
+@@ -88,6 +88,14 @@
+ 
+ 至少3个可靠入口观测且交点行中位绝对偏差不超过8px才使用该航向参考；换流清缓存。初版5帧条件在21:39真实TURN中被4个合格观测阻挡，故调整为3帧稳定测量，未使用无历史固定地平线。无可靠单边、方向上下文不足、单边不唯一或关联中断时明确记录拒绝原因，保留原有阶段时限内的初始弧线衔接，不声称这些帧已有视觉闭环。单边身份与实际行驶效果仍需由操作者在实车视频中核验。代理不查看现场视频、不自动开始运动。
+ 
++### 2026-11-29 TURN保持前进，转入阶段航向优先
++
++第二次实际试次虽然有85次视觉发速，但forward始终被旧硬截断策略压在0.012m/s；后期尚未对齐时，预先锁定的边侧/边距项还抵消了航向左转量。现TURN前进下限复用普通forward=0.02m/s，上限仍0.04m/s。有效边以质量与归一化误差的连续soft比例调速，避免大误差一过阈值就全程停在下限；搜索也保留0.02m/s的左前推进。普通APPROACH和REACQUIRE仍0.012m/s，不作全局提速。
++
++转入时优先航向；归一化航向误差未接近对齐前，边距只作raw诊断，不锁侧别/不抵消转向。近齐阈由既有gain、yaw上限和deadband派生，当前侧别连续两帧可信后才按渐增权重接入边距微调；侧别冲突当帧撤销旧边距。上限、左右镜像、当前帧身份、目标出口、重获与停止保护不变。叠加同时显示转入/对齐阶段及两项速度建议。
++
++当前APPROACH20秒、4秒无进展、TURN15秒、总55秒、300ms、240ms租期保持。下节0.012m/s的TURN搜索/最低值为旧策略记录，当前以本节为准；未执行代理实车运动。
++
+ ### 2026-11-29 TURN参考确认修复与前进/旋转即时联动
+ 
+ 新试次64/99帧已测到候选，但两组质量合格且一致的入口参考不足旧3组门，导致视觉反馈全部被拒。参考改为至少2个独立新帧的可靠双边测量；恰2组时horizon与左右间距各自跨度须≤8px，更多组仍要求MAD≤8px。单帧、换流、不稳定参考及原转向/身份/连续边检查保持。下文旧5组/3组条件为此前实现记录，当前以本节为准；未使用无依据的固定地平线。
+--- before/openspec/changes/r1-road-follow-and-junctions/specs/r1-road-following/spec.md
++++ after/openspec/changes/r1-road-follow-and-junctions/specs/r1-road-following/spec.md
+@@ -199,7 +199,12 @@
+ #### Scenario: 黑边反馈即时调节TURN双速度
+ 
+ - **WHEN** 当前新图已连续确认目标黑边及可靠边距参考
+-- **THEN** 同帧依据航向偏差、边距偏差及胶带质量计算前进与旋转；偏差大/质量弱时减前进，对齐恢复至配置上限0.04m/s，旋转绝对值不超过0.173333rad/s。搜索/仅航向/参考不足时前进不高于现接近速度0.012m/s。保持横移0、正常阶段速度、APP20秒及全部原保护；不得只调旋转却仍无条件固定TURN前进。
++- **THEN** 同帧依据可信航向、边距及胶带质量连续计算前进与旋转。当前TURN前进在普通forward=0.02m/s与配置上限0.04m/s间软缩放，避免大误差硬截断导致一直最低值；搜索也保留0.02m/s推进，旋转绝对值不超过0.173333rad/s。保持横移0、正常阶段速度、APP20秒及全部原保护；不得只调旋转却仍无条件固定TURN前进。
++
++#### Scenario: 转入未对齐时航向主导
++
++- **WHEN** 当前目标黑边给出的航向尚未接近目标道路方向
++- **THEN** 航向项主导旋转，边距只作诊断，不能用未对齐时的旧边侧参考抵消应有转向。接近对齐并连续确认当前侧别后才渐增边距微调；当前侧别冲突应立即撤销旧边距。左右共用该逻辑，单边不能直接确认REACQUIRE/TRACK，反向微调仍按原限幅和净方向证据约束。
+ 
+ #### Scenario: TURN单独旋转上限提高两倍
+ 
+--- before/openspec/changes/r1-road-follow-and-junctions/tasks.md
++++ after/openspec/changes/r1-road-follow-and-junctions/tasks.md
+@@ -33,6 +33,8 @@
+ 第 15 轮车载原图已分别记录入口线与真实左、右横臂的连通，北、南支路各有历史现场双黑线图。现场仍需分别验证车身处于可转区域、按配置转入对应支路、稳定重获该支路双黑线并继续行驶。 [左右出口证据](../../../../outputs/R1_阶段一_20261127/USB实车导航/道路试次/REAL_MAP_V1_左右出口证据.md)
+ 
+ ## 完成与归档范围
++
++2026-11-29按用户要求修正TURN一直被压在1.2cm/s及边距抵消转入的问题：TURN采用2～4cm/s连续软调速，未接近对齐时以航向为主，连续确认侧别后再用边距微调；APP20秒、300ms及原保护不变。原135帧数值重算保留85帧连续有效，新forward2.074～3.645cm/s；这是反事实建议，不冒充新实车完成。 [修改、验证与恢复记录](../../../../outputs/R1_阶段一_20261129_TURN前进与航向优先/实现与验证.md)
+ 
+ 2026-11-29本次真车已有64/99 TURN帧检测到候选，但两可靠入口参考被旧3组门阻挡，原0次采用且固定4cm/s。修复为两独立可靠参考且三项跨度≤8px；参考/方向/身份和新帧检查保留。TURN按当帧航向/边距/质量同时调forward和yaw，搜索/不充分时1.2cm/s、对齐可恢复至4cm/s，旋转上限保持0.173333。APP20秒和300ms等不变；本次同原序离线52帧采用、17帧边距反馈，速度建议已变化，不能当新实车成功。 [根因、联动控制及恢复记录](../../../../outputs/R1_阶段一_20261129_TURN即时图像反馈/修复与验证.md)
+ 
+--- before/tests/test_turn_edge.py
++++ after/tests/test_turn_edge.py
+@@ -145,6 +145,87 @@
+                 self.assertFalse(result['valid'])
+                 self.assertEqual(result['yaw_rad_s'], 0.)
+ 
++    def turn_config(self):
++        return config(forward_m_s=.02, approach_m_s=.012, turn_forward_m_s=.04,
++                      turn_yaw_rad_s=.17333333333333334,
++                      turn_gain_rad_s_per_px=.004666666666666667)
++
++    def test_current_heading_softly_changes_forward_without_clearance_reference(self):
++        cfg = self.turn_config()
++        speeds = []
++        for heading in (100., 124., 148., 160.):
++            guide = TurnEdgeGuide(cfg)
++            for identity in range(2):
++                result = guide.update(self.meta(identity),observation(heading),50.,'left',True)
++            self.assertTrue(result['valid'])
++            self.assertFalse(result['lateral_valid'])
++            self.assertGreater(result['forward_m_s'],cfg.forward_m_s)
++            self.assertLessEqual(result['forward_m_s'],cfg.turn_forward_m_s)
++            speeds.append(result['forward_m_s'])
++        self.assertEqual(speeds,sorted(speeds))
++        self.assertGreater(speeds[-1],speeds[0])
++        self.assertAlmostEqual(speeds[-1],cfg.turn_forward_m_s)
++        guide = TurnEdgeGuide(cfg)
++        weak = observation(124.)
++        weak['candidates'][0]['quality'] = .71
++        for identity in range(2):
++            result = guide.update(self.meta(identity),weak,50.,'left',True)
++        self.assertTrue(result['valid'])
++        self.assertGreater(result['forward_m_s'],cfg.forward_m_s)
++        self.assertLess(result['forward_m_s'],speeds[1])
++        repeated = guide.update(self.meta(1),weak,50.,'left',True)
++        self.assertFalse(repeated['valid'])
++        self.assertEqual(repeated['forward_m_s'],cfg.forward_m_s)
++
++    def test_significant_heading_does_not_use_opposite_side_clearance_to_cancel_turn(self):
++        cfg = self.turn_config()
++        reference = {'left':47.,'right':-41.}
++        for action in ('left','right'):
++            frame = observation(130.,probe=185.,side='right')
++            if action == 'right':
++                for candidate in frame['candidates']:
++                    candidate['line'] = [[319-x,y] for x,y in candidate['line']]
++                    candidate['side'] = 'left'
++            guide = TurnEdgeGuide(cfg)
++            for identity in range(3):
++                result = guide.update(self.meta(identity),frame,50.,action,True,
++                                      reference_clearance_px=reference)
++            sign = 1 if action == 'left' else -1
++            self.assertTrue(result['valid'])
++            self.assertTrue(result['heading_priority'])
++            self.assertEqual(result['control_phase'],'TURN_IN_HEADING')
++            self.assertFalse(result['lateral_valid'])
++            self.assertEqual(result['role_confirmation_frames'],0)
++            self.assertEqual(result['offset_weight'],0.)
++            self.assertEqual(result['offset_yaw_rad_s'],0.)
++            self.assertAlmostEqual(result['yaw_rad_s'],result['heading_yaw_rad_s'])
++            self.assertGreater(sign*result['yaw_rad_s'],.05)
++            self.assertGreater(result['forward_m_s'],cfg.forward_m_s)
++            self.assertEqual(result['raw_reference_side'],'right' if action == 'left' else 'left')
++
++    def test_current_side_conflict_revokes_clearance_until_two_aligned_frames_confirm(self):
++        cfg = self.turn_config()
++        guide = TurnEdgeGuide(cfg)
++        reference = {'left':47.,'right':-41.}
++        for identity in range(2):
++            result = guide.update(self.meta(identity),observation(160.,probe=150.),50.,'left',True,
++                                  reference_clearance_px=reference)
++        self.assertTrue(result['lateral_valid'])
++        self.assertEqual(result['reference_side'],'left')
++        crossed = observation(160.,probe=172.,side='right')
++        changed = guide.update(self.meta(2),crossed,50.,'left',True,reference_clearance_px=reference)
++        self.assertTrue(changed['valid'])
++        self.assertFalse(changed['lateral_valid'])
++        self.assertEqual(changed['offset_reference_source'],'current_edge_side_changed')
++        self.assertEqual(changed['offset_yaw_rad_s'],0.)
++        self.assertNotIn('reference_side',changed)
++        self.assertEqual(changed['role_confirmation_frames'],1)
++        confirmed = guide.update(self.meta(3),crossed,50.,'left',True,reference_clearance_px=reference)
++        self.assertTrue(confirmed['lateral_valid'])
++        self.assertEqual(confirmed['reference_side'],'right')
++        self.assertLess(confirmed['target_distance_px'],0)
++        self.assertEqual(confirmed['role_confirmation_frames'],2)
++
+ 
+ if __name__ == '__main__':
+     unittest.main()
+--- before/tests/test_turn_edge_fsm.py
++++ after/tests/test_turn_edge_fsm.py
+@@ -96,7 +96,7 @@
+             with self.subTest(action=action):
+                 follower = self.turn_fixture(action)
+                 bounded = self.prime_direction(follower)
+-                self.assertEqual(bounded['proposal_si'], (min(follower.config.approach_m_s,follower.config.turn_forward_m_s), 0.,
++                self.assertEqual(bounded['proposal_si'], (min(follower.config.forward_m_s,follower.config.turn_forward_m_s), 0.,
+                                                           sign*follower.config.turn_yaw_rad_s))
+                 pending = self.evaluate(follower, self.single_edge(follower))
+                 self.assertEqual(pending['command_source'], 'bounded_link')
+@@ -107,7 +107,7 @@
+                 self.assertGreater(sign*guided['proposal_si'][2], 0.)
+                 self.assertAlmostEqual(guided['proposal_si'][2], guided['turn_edge_guidance']['yaw_rad_s'])
+                 self.assertEqual(guided['proposal_si'][:2], (guided['turn_edge_guidance']['forward_m_s'], 0.))
+-                self.assertGreaterEqual(guided['proposal_si'][0],min(follower.config.approach_m_s,follower.config.turn_forward_m_s))
++                self.assertGreaterEqual(guided['proposal_si'][0],min(follower.config.forward_m_s,follower.config.turn_forward_m_s))
+                 self.assertLessEqual(guided['proposal_si'][0],follower.config.turn_forward_m_s)
+                 self.assertFalse(guided['reacquire_ready'])
+                 self.assertFalse(guided['reacquire_visual']['dual_boundary'])
+@@ -131,7 +131,7 @@
+                 follower.turn_edge_clearances.extend([{'left':distance,'right':-distance}]*3)
+                 self.prime_direction(follower)
+                 for _ in range(4):
+-                    decision = self.evaluate(follower, self.single_edge(follower))
++                    decision = self.evaluate(follower, self.single_edge(follower,error=0.))
+                 self.assertEqual(decision['command_source'], 'turn_visual')
+                 self.assertTrue(decision['turn_edge_guidance']['lateral_valid'])
+                 self.assertIsNone(decision['target_x_px'])
+@@ -177,15 +177,16 @@
+                 self.assertEqual(list(follower.turn_horizon_rows), [80.,81.])
+                 self.assertEqual(len(follower.turn_edge_clearances),2)
+                 self.prime_direction(follower)
+-                self.evaluate(follower,self.single_edge(follower))
+-                guided = self.evaluate(follower,self.single_edge(follower))
++                self.evaluate(follower,self.single_edge(follower,error=0.))
++                guided = self.evaluate(follower,self.single_edge(follower,error=0.))
+                 self.assertEqual(guided['command_source'],'turn_visual')
+                 self.assertTrue(guided['turn_edge_guidance']['valid'])
+                 self.assertEqual(guided['turn_edge_guidance']['lateral_valid'],stable)
+                 self.assertEqual(guided['proposal_si'][0],guided['turn_edge_guidance']['forward_m_s'])
+                 if not stable:
+                     self.assertIsNone(guided['turn_reference']['reference_clearance_px'])
+-                    self.assertEqual(guided['proposal_si'][0],min(follower.config.approach_m_s,follower.config.turn_forward_m_s))
++                    self.assertEqual(guided['turn_edge_guidance']['offset_yaw_rad_s'],0.)
++                    self.assertLessEqual(guided['proposal_si'][0],follower.config.turn_forward_m_s)
+                 self.assertFalse(guided['junction_complete'])
+ 
+     def test_turn_gain_is_independent_while_none_keeps_shared_gain_compatibility(self):
+--- before/tests/test_turn_speed_feedback.py
++++ after/tests/test_turn_speed_feedback.py
+@@ -22,7 +22,7 @@
+         angle = asin(distance/hypot(error,dy))-atan2(error,dy)
+         nx, ny = cos(angle), sin(angle)
+         heading = cfg.reference_x_px-error
+-        points = [[heading-ny/nx*(row-50.),row] for row in (100.,190.)]
++        points = [[heading-ny/nx*(row-50.),row] for row in (100.,160.)]
+         if action == 'right':
+             points = [[2*cfg.reference_x_px-x,y] for x,y in points]
+         return {'image_width_px':320,'image_height_px':240,
+@@ -35,18 +35,18 @@
+                             self.observed(error,distance=distance,action=action,quality=quality),
+                             horizon,action,True,reference_clearance_px=reference)
+ 
+-    def primed(self, error=36., *, action='left', quality=1., distance=40.):
++    def primed(self, error=36., *, action='left', quality=1., distance=40., reference=None):
+         guide = TurnEdgeGuide(self.config())
+         for identity in range(3):
+-            result = self.update(guide,identity,error,action=action,quality=quality,distance=distance)
++            result = self.update(guide,identity,error,action=action,quality=quality,distance=distance,
++                                 reference=reference)
+         self.assertTrue(result['valid'])
+-        self.assertTrue(result['lateral_valid'])
+         return guide, result
+ 
+     def test_current_heading_changes_forward_and_yaw_together_and_alignment_restores_speed(self):
+         cfg = self.config()
+         guide, _ = self.primed()
+-        results = [self.update(guide,index,error) for index,error in enumerate((36.,30.,24.,18.,12.,6.,0.),3)]
++        results = [self.update(guide,index,error) for index,error in enumerate((36.,30.,24.,18.,12.,6.,0.,0.,0.),3)]
+         self.assertTrue(all(row['valid'] for row in results))
+         forwards = [row['forward_m_s'] for row in results]
+         yaws = [abs(row['yaw_rad_s']) for row in results]
+@@ -54,14 +54,15 @@
+         self.assertEqual(yaws, sorted(yaws,reverse=True))
+         self.assertTrue(any(b['forward_m_s'] > a['forward_m_s'] and abs(b['yaw_rad_s']) < abs(a['yaw_rad_s'])
+                             for a,b in zip(results,results[1:])), 'new geometry did not change both outputs')
+-        self.assertTrue(all(min(cfg.approach_m_s,cfg.turn_forward_m_s) <= v <= cfg.turn_forward_m_s for v in forwards))
++        self.assertTrue(all(min(cfg.forward_m_s,cfg.turn_forward_m_s) <= v <= cfg.turn_forward_m_s for v in forwards))
+         self.assertAlmostEqual(forwards[-1],cfg.turn_forward_m_s)
+         self.assertEqual(results[-1]['yaw_rad_s'],0.)
+         self.assertTrue(all(row['speed_reason'] and 0 <= row['forward_scale'] <= 1 for row in results))
+ 
+     def test_clearance_error_slows_forward_and_weaker_quality_does_not_accelerate(self):
+-        _, centered = self.primed(error=12.,distance=40.)
+-        _, offset = self.primed(error=12.,distance=60.)
++        _, centered = self.primed(error=0.,distance=40.)
++        _, offset = self.primed(error=0.,distance=60.)
++        self.assertTrue(centered['lateral_valid'] and offset['lateral_valid'])
+         self.assertGreater(abs(offset['offset_error_px']),abs(centered['offset_error_px']))
+         self.assertLess(offset['forward_m_s'],centered['forward_m_s'])
+         guide, good = self.primed(error=6.)
+@@ -83,7 +84,7 @@
+             self.assertAlmostEqual(left['yaw_rad_s'],-right['yaw_rad_s'])
+ 
+     def test_old_frame_gap_or_wrong_reference_cannot_raise_forward_speed(self):
+-        for case in ('repeated','gap','missing_horizon','wrong_clearance'):
++        for case in ('repeated','gap','missing_horizon','wrong_clearance','missing_edge'):
+             with self.subTest(case=case):
+                 guide,previous = self.primed(error=12.)
+                 kwargs, identity = {}, 3
+@@ -91,9 +92,64 @@
+                 if case == 'gap': kwargs['stamp'] = 120_000_000+self.config().frame_max_ns+1
+                 if case == 'missing_horizon': kwargs['horizon'] = None
+                 if case == 'wrong_clearance': kwargs['reference'] = {'left':-40.,'right':40.}
+-                current = self.update(guide,identity,12.,**kwargs)
++                if case == 'missing_edge':
++                    current = guide.update(self.meta(identity),{'image_width_px':320,'image_height_px':240,
++                                                                 'candidates':[]},50.,'left',True,
++                                           reference_clearance_px={'left':40.,'right':-40.})
++                else:
++                    current = self.update(guide,identity,12.,**kwargs)
+                 self.assertLessEqual(current['forward_m_s'],previous['forward_m_s'])
+                 if case != 'wrong_clearance':
+                     self.assertFalse(current['valid'])
+                 else:
+                     self.assertFalse(current['lateral_valid'])
++
++    def test_large_heading_keeps_forward_motion_and_responds_above_the_floor(self):
++        cfg = self.config()
++        guide,_ = self.primed(error=140.)
++        results = [self.update(guide,index,error) for index,error in enumerate((140.,128.,116.,104.,92.,80.),3)]
++        self.assertTrue(all(row['valid'] and row['heading_priority'] for row in results))
++        self.assertTrue(all(row['forward_m_s'] > cfg.forward_m_s and row['forward_m_s'] <= cfg.turn_forward_m_s
++                            for row in results))
++        self.assertGreater(results[-1]['forward_m_s'],results[0]['forward_m_s'])
++        self.assertTrue(all(row['offset_yaw_rad_s'] == 0. and row['yaw_rad_s'] > 0. for row in results))
++
++    def test_recorded_large_error_and_stale_left_role_cannot_cancel_current_right_heading(self):
++        # Source: d2d7 trial, original measured F3254/F3300/F3338 lines.
++        # Repeated observations here are software confirmation fixtures, not
++        # a claim that these three frames form a successful physical turn.
++        horizon = 75.9800080685479
++        reference = {'left':47.00774078179384,'right':-42.06736948268077}
++        measured = (([[.8304387184114361,166.22303856519886],[45.09527601744514,199.87467515238603]],
++                     'left',.9166666666666666),
++                    ([[162.02235128292705,105.97273125006696],[318.0833039387053,233.8983762628988]],
++                     'right',1.))
++        outcomes = []
++        for points,side,quality in measured:
++            guide = TurnEdgeGuide(self.config())
++            observed = {'candidates':[{'line':points,'side':side,'quality':quality,'thickness_px':7.}],
++                        'image_width_px':320,'image_height_px':240}
++            for identity in range(3):
++                result = guide.update(self.meta(identity),observed,horizon,'left',True,
++                                      reference_clearance_px=reference)
++            self.assertTrue(result['valid'] and result['heading_priority'])
++            self.assertGreater(result['forward_m_s'],.02)
++            self.assertLessEqual(result['forward_m_s'],.04)
++            self.assertEqual(result['offset_yaw_rad_s'],0.)
++            self.assertAlmostEqual(result['yaw_rad_s'],result['heading_yaw_rad_s'])
++            outcomes.append(result)
++        self.assertAlmostEqual(outcomes[0]['heading_error_px'],169.62210730727256)
++        self.assertGreater(outcomes[1]['forward_m_s'],outcomes[0]['forward_m_s'])
++        # Model the obsolete left-role state actually present in the old log.
++        guide.role = guide.pending_role = 'left'
++        guide.role_frames = 10
++        right_line = [[169.14030086876176,112.84491885367262],[303.027415914963,233.96969284318394]]
++        observed = {'candidates':[{'line':right_line,'side':'right','quality':1.,'thickness_px':16.}],
++                    'image_width_px':320,'image_height_px':240}
++        corrected = guide.update(self.meta(3),observed,horizon,'left',True,reference_clearance_px=reference)
++        self.assertTrue(corrected['valid'] and corrected['heading_priority'])
++        self.assertGreater(corrected['yaw_rad_s'],.1)
++        self.assertEqual(corrected['offset_yaw_rad_s'],0.)
++        self.assertFalse(corrected['lateral_valid'])
++        self.assertEqual(corrected['raw_reference_side'],'right')
++        self.assertAlmostEqual(corrected['raw_target_distance_px'],reference['right'])
+--- before/tests/test_turn_stage_speed.py
++++ after/tests/test_turn_stage_speed.py
+@@ -59,7 +59,7 @@
+     def test_real_profile_turn_reaches_lab_without_combined_speed_reduction(self):
+         follower, meta, decision = self.turn_result()
+         self.assertEqual(decision['state'], 'TURN')
+-        search = (min(follower.config.approach_m_s,follower.config.turn_forward_m_s),0.,follower.config.turn_yaw_rad_s)
++        search = (min(follower.config.forward_m_s,follower.config.turn_forward_m_s),0.,follower.config.turn_yaw_rad_s)
+         self.assertEqual(decision['proposal_si'], search)
+         with TemporaryDirectory() as root:
+             lab = Lab(root, road_follow_mode=True, usb_motion=True, road_config=self.config())
+--- before/V10_REAL/road_follow.py
++++ after/V10_REAL/road_follow.py
+@@ -895,8 +895,8 @@
+                 turn_yaw = config.turn_yaw_rad_s * (1 if route.action == 'left' else -1) if turning else 0.
+                 forward = config.turn_forward_m_s if turning else config.approach_m_s
+                 if turning and config.turn_edge_guidance:
+-                    forward = min(config.turn_forward_m_s,config.approach_m_s)
+-                    result['turn_speed_reason'] = 'SEARCH_TARGET_EDGE_SLOWLY'
++                    forward = min(config.turn_forward_m_s,config.forward_m_s)
++                    result['turn_speed_reason'] = 'SEARCH_TARGET_EDGE_WITH_FORWARD_PROGRESS'
+                 return self._command(result, (forward, 0., turn_yaw), 'bounded_link')
+             self._enter('REACQUIRE', stamp, config.reacquire_timeout_s)
+ 
+--- before/V10_REAL/turn_edge.py
++++ after/V10_REAL/turn_edge.py
+@@ -16,6 +16,7 @@
+ ASSOCIATION_MAX_ANGLE_RAD = radians(20)
+ AMBIGUITY_SCORE_MARGIN = .12
+ OFFSET_GAIN_RATIO = .35
++ALIGNMENT_YAW_FRACTION = .25
+ 
+ 
+ def _line(value):
+@@ -262,9 +263,18 @@
+         self.role_frames = 0
+         self.aligned = False
+ 
++    def _heading_parameters(self):
++        gain = getattr(self.config, 'turn_gain_rad_s_per_px', None)
++        gain = self.config.gain_rad_s_per_px if gain is None else gain
++        limit = self.config.turn_yaw_rad_s
++        # Clearance is meaningful only near the intended road orientation.
++        threshold = max(self.config.deadband_px, ALIGNMENT_YAW_FRACTION*limit/gain)
++        return gain, limit, threshold
++
+     def _result(self, meta, action, reason, candidate=None, valid=False, reference_clearance_px=None):
+         forward_max = self.config.turn_forward_m_s
+-        forward_min = min(forward_max,self.config.approach_m_s)
++        forward_min = min(forward_max,self.config.forward_m_s)
++        gain, limit, alignment_threshold = self._heading_parameters()
+         result = {'valid':valid, 'frame_id':meta.get('frame_id'), 'stream':meta.get('stream'),
+                   'target_action':action, 'line':candidate['line'] if candidate else None,
+                   'side':candidate['side'] if candidate else None, 'yaw_rad_s':0.,
+@@ -279,31 +289,46 @@
+                   'associated_equivalent_fits':candidate.get('equivalent_fit_count',1) if candidate else 0,
+                   'forward_m_s':forward_min,'forward_scale':forward_min/forward_max,
+                   'speed_reason':'SEARCH_TARGET_EDGE_SLOWLY',
+-                  'edge_quality':candidate['quality'] if candidate else None}
++                  'edge_quality':candidate['quality'] if candidate else None,
++                  'control_phase':'SEARCH_TARGET_EDGE','heading_priority':False,
++                  'alignment_threshold_px':alignment_threshold,'offset_weight':0.,
++                  'role_confirmation_frames':self.role_frames,
++                  'raw_offset_error_px':None,'raw_target_distance_px':None,'raw_reference_side':None}
+         if valid:
+             error = candidate['error']
+-            gain = getattr(self.config, 'turn_gain_rad_s_per_px', None)
+-            if gain is None:
+-                gain = self.config.gain_rad_s_per_px
+-            limit = self.config.turn_yaw_rad_s
++            heading_priority = abs(error) > alignment_threshold
++            result.update(heading_priority=heading_priority,
++                          control_phase='TURN_IN_HEADING' if heading_priority else 'ALIGN_EDGE_SIDE')
+             heading_yaw = 0. if abs(error) <= self.config.deadband_px else max(-limit,min(limit,gain*error))
+             offset_yaw = 0.
+-            if candidate['normal'][0] < ROLE_MIN_NORMAL_X:
+-                result['offset_reference_source'] = 'near_horizontal_role_unknown'
+-            elif self.role is None:
+-                result['offset_reference_source'] = 'edge_side_confirmation_pending'
+-            elif reference_clearance_px:
+-                physical_side = self.role if action == 'left' else ('right' if self.role == 'left' else 'left')
++            measured_role = candidate.get('role')
++            raw_target, physical_side = None, None
++            if measured_role and reference_clearance_px:
++                physical_side = measured_role if action == 'left' else ('right' if measured_role == 'left' else 'left')
+                 target = reference_clearance_px.get(physical_side)
+                 if type(target) in (int,float) and isfinite(target):
+                     target = float(target)*(1 if action == 'left' else -1)
+-                    if target*(1 if self.role == 'left' else -1) > 0:
+-                        offset = candidate['distance']-target
+-                        offset_yaw = 0. if abs(offset) <= self.config.deadband_px else OFFSET_GAIN_RATIO*gain*offset
+-                        result.update(lateral_valid=True,offset_error_px=offset,target_distance_px=target,
+-                                      reference_side=physical_side,
+-                                      offset_reference_source='observed_entry_pair_'+physical_side,
+-                                      reason='EDGE_HEADING_AND_CLEARANCE_FEEDBACK')
++                    if target*(1 if measured_role == 'left' else -1) > 0:
++                        raw_target = target
++                        result.update(raw_offset_error_px=candidate['distance']-target,
++                                      raw_target_distance_px=target,raw_reference_side=physical_side)
++            if candidate['normal'][0] < ROLE_MIN_NORMAL_X:
++                result['offset_reference_source'] = 'near_horizontal_role_unknown'
++            elif heading_priority:
++                result['offset_reference_source'] = 'heading_alignment_required'
++            elif candidate.get('role_conflict'):
++                result['offset_reference_source'] = 'current_edge_side_changed'
++            elif self.role is None or measured_role != self.role:
++                result['offset_reference_source'] = 'edge_side_confirmation_pending'
++            elif raw_target is not None:
++                offset = result['raw_offset_error_px']
++                weight = max(0.,min(1.,(alignment_threshold-abs(error))/
++                    max(1e-6,alignment_threshold-self.config.deadband_px)))
++                offset_yaw = 0. if abs(offset) <= self.config.deadband_px else weight*OFFSET_GAIN_RATIO*gain*offset
++                result.update(lateral_valid=True,offset_error_px=offset,target_distance_px=raw_target,
++                              reference_side=physical_side,offset_weight=weight,
++                              offset_reference_source='observed_entry_pair_'+physical_side,
++                              reason='EDGE_HEADING_AND_CLEARANCE_FEEDBACK',control_phase='FOLLOW_EDGE_CLEARANCE')
+             else:
+                 result['offset_reference_source'] = 'entry_pair_reference_unavailable'
+             total = heading_yaw+offset_yaw
+@@ -313,19 +338,18 @@
+             result.update(yaw_rad_s=sign*max(lower,min(limit,total)),
+                           heading_yaw_rad_s=sign*heading_yaw,offset_yaw_rad_s=sign*offset_yaw,
+                           unclamped_total_yaw_rad_s=sign*total)
+-            if not result['lateral_valid']:
+-                result['speed_reason'] = 'HEADING_ONLY_KEEP_SLOW_FORWARD'
+-            else:
+-                heading_fraction = min(1.,abs(heading_yaw)/limit)
+-                offset_fraction = (0. if abs(result['offset_error_px']) <= self.config.deadband_px else
+-                    min(1.,abs(result['offset_error_px'])/max(2*self.config.deadband_px,abs(result['target_distance_px'])/2)))
+-                quality_scale = max(0.,min(1.,(candidate['quality']-self.config.junction_min_tape_support)/
+-                                           max(1e-6,1-self.config.junction_min_tape_support)))
+-                geometry_scale = max(0.,1-max(heading_fraction,offset_fraction))
+-                forward = forward_min+(forward_max-forward_min)*min(geometry_scale,quality_scale)
+-                result.update(forward_m_s=forward,forward_scale=forward/forward_max,
+-                              speed_reason=('TAPE_CONFIDENCE_SLOWDOWN' if quality_scale < geometry_scale else
+-                                            'EDGE_ERROR_SLOWDOWN' if geometry_scale < 1 else 'ALIGNED_RECOVER_FORWARD'))
++            heading_ratio = max(0.,abs(error)-self.config.deadband_px)/max(self.config.deadband_px,limit/gain)
++            offset_ratio = (max(0.,abs(result['offset_error_px'])-self.config.deadband_px)/
++                max(2*self.config.deadband_px,abs(result['target_distance_px'])/2)
++                if result['lateral_valid'] else 0.)
++            quality_scale = max(0.,min(1.,candidate['quality']))
++            geometry_scale = quality_scale/(1+heading_ratio**2+offset_ratio**2)
++            forward = forward_min+(forward_max-forward_min)*geometry_scale
++            result.update(forward_m_s=forward,forward_scale=forward/forward_max,
++                          heading_speed_ratio=heading_ratio,offset_speed_ratio=offset_ratio,
++                          speed_reason=('ALIGNED_RECOVER_FORWARD' if geometry_scale == 1 else
++                                        'SOFT_HEADING_CLEARANCE_SLOWDOWN' if result['lateral_valid'] else
++                                        'SOFT_HEADING_SLOWDOWN'))
+         return result
+ 
+     def update(self, meta, observation, horizon_row_px, action, can_guide, *, reference_clearance_px=None):
+@@ -425,13 +449,19 @@
+         candidate = ranked[0]
+         previous_error = self.last['error'] if self.last else None
+         self.confirmations += 1
+-        if candidate['role'] and self.role is None:
++        _, _, alignment_threshold = self._heading_parameters()
++        candidate['role_conflict'] = self.role is not None and candidate['role'] != self.role
++        if (abs(candidate['error']) > alignment_threshold or candidate['role'] is None):
++            self.role = self.pending_role = None
++            self.role_frames = 0
++        else:
++            if candidate['role_conflict']:
++                self.role = None
++                self.pending_role, self.role_frames = None, 0
+             self.role_frames = self.role_frames+1 if self.pending_role == candidate['role'] else 1
+             self.pending_role = candidate['role']
+             if self.role_frames >= 2:
+                 self.role = candidate['role']
+-        elif candidate['role'] is None:
+-            self.pending_role, self.role_frames = None, 0
+         self.last = candidate
+         valid = self.confirmations >= 2
+         if valid and (abs(candidate['error']) <= self.config.deadband_px or

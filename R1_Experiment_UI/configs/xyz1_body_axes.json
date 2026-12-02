@@ -1,0 +1,7 @@
+{
+  "coordinate_convention": ["forward", "left", "counterclockwise viewed from above"],
+  "axis_signs": [1, -1, -1],
+  "raw_positive_directions": ["forward", "right", "clockwise viewed from above"],
+  "evidence": "R1.5 P1 map-entrance ground checks, 2026-11-25, COM5 XYZ1, operator observation",
+  "quantitative_geometry": "UNKNOWN"
+}

@@ -1,0 +1,374 @@
+{
+  "id": "REAL_MAP_V1",
+  "units": "mm",
+  "origin": "左下角，+X 入口向东，+Y 左支路向北，角度从 +X 逆时针",
+  "overall": [
+    1000,
+    1000
+  ],
+  "outer_corners": [
+    [
+      0,
+      0
+    ],
+    [
+      1000,
+      0
+    ],
+    [
+      1000,
+      1000
+    ],
+    [
+      0,
+      1000
+    ]
+  ],
+  "road_polygon": [
+    [
+      0,
+      360
+    ],
+    [
+      460,
+      360
+    ],
+    [
+      460,
+      0
+    ],
+    [
+      740,
+      0
+    ],
+    [
+      740,
+      1000
+    ],
+    [
+      460,
+      1000
+    ],
+    [
+      460,
+      640
+    ],
+    [
+      0,
+      640
+    ]
+  ],
+  "clear_width": 280,
+  "black_tape_width": 20,
+  "black_edges": [
+    {
+      "id": "E1",
+      "inside_endpoints": [
+        [
+          0,
+          360
+        ],
+        [
+          460,
+          360
+        ]
+      ],
+      "tape_rectangle": [
+        0,
+        340,
+        460,
+        360
+      ]
+    },
+    {
+      "id": "E2",
+      "inside_endpoints": [
+        [
+          460,
+          360
+        ],
+        [
+          460,
+          0
+        ]
+      ],
+      "tape_rectangle": [
+        440,
+        0,
+        460,
+        360
+      ]
+    },
+    {
+      "id": "E3",
+      "inside_endpoints": [
+        [
+          740,
+          0
+        ],
+        [
+          740,
+          1000
+        ]
+      ],
+      "tape_rectangle": [
+        740,
+        0,
+        760,
+        1000
+      ]
+    },
+    {
+      "id": "E4",
+      "inside_endpoints": [
+        [
+          460,
+          1000
+        ],
+        [
+          460,
+          640
+        ]
+      ],
+      "tape_rectangle": [
+        440,
+        640,
+        460,
+        1000
+      ]
+    },
+    {
+      "id": "E5",
+      "inside_endpoints": [
+        [
+          460,
+          640
+        ],
+        [
+          0,
+          640
+        ]
+      ],
+      "tape_rectangle": [
+        0,
+        640,
+        460,
+        660
+      ]
+    }
+  ],
+  "junction": {
+    "center": [
+      600,
+      500
+    ],
+    "square": [
+      460,
+      360,
+      740,
+      640
+    ],
+    "pivot": [
+      565,
+      500
+    ]
+  },
+  "parking": {
+    "HM": {
+      "inner_corners": [
+        [
+          512.5,
+          700
+        ],
+        [
+          687.5,
+          700
+        ],
+        [
+          687.5,
+          950
+        ],
+        [
+          512.5,
+          950
+        ]
+      ],
+      "red_tape_outward": 10
+    },
+    "GS": {
+      "inner_corners": [
+        [
+          512.5,
+          50
+        ],
+        [
+          687.5,
+          50
+        ],
+        [
+          687.5,
+          300
+        ],
+        [
+          512.5,
+          300
+        ]
+      ],
+      "red_tape_outward": 10
+    }
+  },
+  "papers": [
+    {
+      "id": "HM_LEFT",
+      "center": [
+        430,
+        540
+      ],
+      "world_size": [
+        80,
+        60
+      ],
+      "print_to_map_clockwise_deg": 90,
+      "material": "assets/signs/direction/left_hm.png",
+      "arrow_world": "+Y"
+    },
+    {
+      "id": "GS_RIGHT",
+      "center": [
+        430,
+        460
+      ],
+      "world_size": [
+        80,
+        60
+      ],
+      "print_to_map_clockwise_deg": 90,
+      "material": "assets/signs/direction/right_gs.png",
+      "arrow_world": "-Y"
+    },
+    {
+      "id": "HM_NEAR",
+      "center": [
+        600,
+        755
+      ],
+      "world_size": [
+        80,
+        60
+      ],
+      "print_to_map_clockwise_deg": 180,
+      "material": "assets/signs/names/ground_hm.png",
+      "arrow_world": null
+    },
+    {
+      "id": "HM_FAR",
+      "center": [
+        600,
+        895
+      ],
+      "world_size": [
+        80,
+        60
+      ],
+      "print_to_map_clockwise_deg": 0,
+      "material": "assets/signs/names/ground_hm.png",
+      "arrow_world": null
+    },
+    {
+      "id": "GS_NEAR",
+      "center": [
+        600,
+        245
+      ],
+      "world_size": [
+        80,
+        60
+      ],
+      "print_to_map_clockwise_deg": 0,
+      "material": "assets/signs/names/ground_gs.png",
+      "arrow_world": null
+    },
+    {
+      "id": "GS_FAR",
+      "center": [
+        600,
+        105
+      ],
+      "world_size": [
+        80,
+        60
+      ],
+      "print_to_map_clockwise_deg": 180,
+      "material": "assets/signs/names/ground_gs.png",
+      "arrow_world": null
+    }
+  ],
+  "positions": {
+    "nominal": [
+      150,
+      500,
+      0
+    ],
+    "left_offset": [
+      150,
+      510,
+      0
+    ],
+    "right_offset": [
+      150,
+      490,
+      0
+    ],
+    "left_yaw": [
+      150,
+      500,
+      2
+    ],
+    "right_yaw": [
+      150,
+      500,
+      -2
+    ],
+    "sign_station": [
+      235,
+      500,
+      0
+    ],
+    "t_type_station": [
+      565,
+      500,
+      0
+    ],
+    "HM_parking_view": [
+      600,
+      545,
+      90
+    ],
+    "GS_parking_view": [
+      600,
+      455,
+      -90
+    ]
+  },
+  "print_colors_srgb": {
+    "board": "#b7783d",
+    "tape": "#111111",
+    "parking": "#d7252a"
+  },
+  "fabrication_tolerance": {
+    "outer_mm": 2,
+    "line_and_paper_mm": 1,
+    "paper_angle_deg": 1
+  },
+  "vehicle": {
+    "sim_reference_size_mm": [
+      210,
+      155
+    ],
+    "pivot_sweep_diameter_mm": 261.00766272276377,
+    "centered_pivot_min_reference_clearance_mm": 44.496168638618116,
+    "physical_total_envelope_mm": null,
+    "physical_clearance_status": "BLOCKED"
+  },
+  "scope": "R1 单T基础实验施工设计。冻结V10支路端点 +/-550 mm；本图 +/-500 mm，禁止直接据此放行实车导航。"
+}

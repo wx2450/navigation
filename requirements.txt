@@ -1,0 +1,9 @@
+annotated_types==0.8.0
+numpy==2.4.6
+opencv_python_headless==5.1.0.95
+pillow==13.0.0
+pydantic==2.14.3
+pydantic_core==2.50.4
+shapely==2.2.0
+typing_extensions==4.16.0
+typing_inspection==0.4.5

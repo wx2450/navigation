@@ -1,0 +1,24 @@
+{
+  "status": "BLOCKED",
+  "physical_motor_authorized": false,
+  "wheel_order": ["front_left", "front_right", "rear_left", "rear_right"],
+  "controller_model": null,
+  "motor_driver_model": null,
+  "firmware_version": null,
+  "protocol_document": null,
+  "transport": null,
+  "voltage_and_wiring": null,
+  "motor_joint_signs": null,
+  "encoder_signs": null,
+  "encoder_ticks_per_wheel_rev": null,
+  "effective_wheel_geometry": null,
+  "camera_model": "OV7725-A (项目历史记录)",
+  "camera_endpoint": null,
+  "camera_calibration_reference": null,
+  "independent_geometry_source": null,
+  "complete_vehicle_extents_m": null,
+  "device_watchdog_s": null,
+  "emergency_stop_details": null,
+  "measured_braking_envelope": null
+}
+
